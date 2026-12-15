@@ -1,0 +1,24 @@
+when:
+  event: push
+  branch: main
+
+steps:
+  build:
+    image: moby/buildkit:buildx-stable-1
+    environment:
+      GHCR_USER:
+        from_secret: ghcr_user
+      GHCR_TOKEN:
+        from_secret: ghcr_token
+    commands:
+      - mkdir -p ~/.docker
+      - AUTH=$(printf '%s:%s' "$GHCR_USER" "$GHCR_TOKEN" | base64 -w0)
+      - printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$AUTH" > ~/.docker/config.json
+      - for i in $(seq 1 30); do buildctl --addr tcp://buildkitd.woodpecker.svc.cluster.local:1234 debug workers >/dev/null 2>&1 && break; echo "waiting for buildkitd ($i)"; sleep 2; done
+      - |
+        buildctl --addr tcp://buildkitd.woodpecker.svc.cluster.local:1234 build \
+          --frontend dockerfile.v0 \
+          --local context=. \
+          --local dockerfile=. \
+          --opt platform=linux/amd64 \
+          --output type=image,name=ghcr.io/krishnabakshi2455/portfolio:${CI_COMMIT_SHA:0:8},push=true
