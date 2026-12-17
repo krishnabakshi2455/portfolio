@@ -361,7 +361,6 @@ export const skillCategories: SkillCategory[] = [
             "Next.js",
             "React Native",
             "Tailwind CSS",
-            "Material-UI",
             "ShadCN",
             "Framer Motion",
             "Redux Toolkit",

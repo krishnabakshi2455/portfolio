@@ -22,3 +22,18 @@ steps:
           --local dockerfile=. \
           --opt platform=linux/amd64 \
           --output type=image,name=ghcr.io/krishnabakshi2455/portfolio:${CI_COMMIT_SHA:0:8},push=true
+
+  deploy:
+    image: alpine/git
+    environment:
+      GITOPS_TOKEN:
+        from_secret: gitops_token
+    commands:
+      - |
+        git clone --depth 1 https://x-access-token:$GITOPS_TOKEN@github.com/krishnabakshi2455/k8s-gitops.git gitops
+        cd gitops
+        sed -i "s|image: ghcr.io/krishnabakshi2455/portfolio:.*|image: ghcr.io/krishnabakshi2455/portfolio:${CI_COMMIT_SHA:0:8}|" apps/portfolio/portfolio.yaml
+        git config user.email "ci@krishnabakshi.tech"
+        git config user.name "woodpecker"
+        git commit -am "portfolio ${CI_COMMIT_SHA:0:8}"
+        git push
